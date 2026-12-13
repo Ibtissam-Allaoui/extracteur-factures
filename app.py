@@ -1,6 +1,7 @@
 """Interface Streamlit personnalisable pour l'extracteur de factures."""
 
 import json
+import hashlib
 import tempfile
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from invoice_extractor import extract_fields, read_document
+from llm_extractor import compare_extractions, extract_with_llm
 
 st.set_page_config(page_title="Factura | Gestion intelligente", page_icon="🧾", layout="wide", initial_sidebar_state="expanded")
 
@@ -22,6 +24,15 @@ with st.sidebar:
     theme = st.selectbox("Thème", ["Clair", "Sombre"])
     accent_name = st.selectbox("Couleur d’accent", ["Bleu", "Violet", "Vert", "Corail"])
     accents = {"Bleu": "#4f6df5", "Violet": "#8b5cf6", "Vert": "#0f9f78", "Corail": "#e76f51"}
+    st.divider()
+    st.markdown("### Extraction NLP / LLM")
+    send_to_llm = st.checkbox("Autoriser l’envoi du texte à l’API OpenAI")
+    api_key = ""
+    model_name = "gpt-4o-mini"
+    if send_to_llm:
+        st.caption("Le texte extrait des factures sera transmis à OpenAI pour analyse. N’utilisez pas de documents confidentiels sans autorisation.")
+        api_key = st.text_input("Clé API OpenAI", type="password", help="La clé est utilisée pour cette session et n’est pas enregistrée dans le projet.")
+        model_name = st.text_input("Modèle", value="gpt-4o-mini")
     st.caption("Traitement local : les factures restent sur cet ordinateur.")
 
 dark = theme == "Sombre"
@@ -56,6 +67,7 @@ if not uploads:
 if uploads:
     results = []
     source_texts = {}
+    llm_cache = st.session_state.setdefault("llm_extractions", {})
     with st.spinner("Lecture et extraction en cours…"):
         for uploaded in uploads:
             temp_path = None
@@ -65,9 +77,23 @@ if uploads:
                     temp_path = Path(temp.name)
                 source = read_document(temp_path)
                 source_texts[uploaded.name] = source
-                results.append(extract_fields(source, uploaded.name))
+                result = extract_fields(source, uploaded.name)
+                result["extraction_llm"] = None
+                result["comparaison"] = None
+                result["erreur_llm"] = None
+                if send_to_llm and api_key:
+                    try:
+                        cache_key = hashlib.sha256(f"{model_name}\0{source}".encode("utf-8")).hexdigest()
+                        if cache_key not in llm_cache:
+                            llm_cache[cache_key] = extract_with_llm(source, api_key, model_name)
+                        llm_result = llm_cache[cache_key]
+                        result["extraction_llm"] = llm_result
+                        result["comparaison"] = compare_extractions(result, llm_result)
+                    except Exception as llm_error:
+                        result["erreur_llm"] = str(llm_error)
+                results.append(result)
             except Exception as exc:
-                results.append({"fichier": uploaded.name, "fournisseur": "", "numero_facture": "", "date": "", "total_ht": "", "tax": "", "total_ttc": "", "devise": "", "a_verifier": True, "alertes": [str(exc)]})
+                results.append({"fichier": uploaded.name, "fournisseur": "", "numero_facture": "", "date": "", "total_ht": "", "tax": "", "total_ttc": "", "devise": "", "a_verifier": True, "alertes": [str(exc)], "extraction_llm": None, "comparaison": None, "erreur_llm": None})
             finally:
                 if temp_path:
                     temp_path.unlink(missing_ok=True)
@@ -102,6 +128,15 @@ if uploads:
             st.warning(warning)
         if not selected.get("alertes"):
             st.success("Aucune alerte détectée. Vérifiez tout de même les valeurs.")
+        if selected.get("erreur_llm"):
+            st.error(f"Erreur pendant l’extraction LLM : {selected['erreur_llm']}")
+        if selected.get("comparaison"):
+            st.markdown("#### Comparaison règles / LLM et contrôle des preuves")
+            st.caption("Une preuve n’est validée que si l’extrait cité et la valeur figurent dans le texte source.")
+            comparison_frame = pd.DataFrame.from_dict(selected["comparaison"], orient="index").reset_index(names="champ")
+            st.dataframe(comparison_frame, use_container_width=True, hide_index=True)
+        elif send_to_llm and not api_key:
+            st.info("Saisissez votre clé API dans la barre latérale pour lancer l’analyse LLM.")
         if selected_name in source_texts:
             st.text_area("Texte extrait du document", source_texts[selected_name], height=260, key=f"source_{selected_name}")
 
@@ -109,7 +144,18 @@ if uploads:
     for row, original in zip(exported, results):
         row["a_verifier"] = bool(original.get("a_verifier"))
         row["alertes"] = original.get("alertes", [])
-    csv_rows = [dict(row, alertes="; ".join(row["alertes"])) for row in exported]
+        row["extraction_llm"] = original.get("extraction_llm")
+        row["comparaison"] = original.get("comparaison")
+        row["erreur_llm"] = original.get("erreur_llm")
+    csv_rows = []
+    for row in exported:
+        csv_row = {key: value for key, value in row.items() if key not in {"extraction_llm", "comparaison"}}
+        csv_row["alertes"] = "; ".join(row["alertes"])
+        for field, details in (row.get("comparaison") or {}).items():
+            csv_row[f"llm_{field}"] = details.get("llm")
+            csv_row[f"validation_{field}"] = details.get("statut")
+            csv_row[f"preuve_{field}"] = details.get("preuve")
+        csv_rows.append(csv_row)
     csv_content = pd.DataFrame(csv_rows).to_csv(index=False).encode("utf-8-sig")
     json_content = json.dumps(exported, ensure_ascii=False, indent=2).encode("utf-8")
     with export_tab:

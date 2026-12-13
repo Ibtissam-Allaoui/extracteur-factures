@@ -5,7 +5,8 @@ Projet Python de démonstration avec une interface web en français : extraction
 ## Fonctionnalités
 
 - Lecture PDF via `pdfplumber` et OCR d'images via Tesseract.
-- Extraction de champs par motifs et règles lisibles, sans envoyer les factures à un service externe.
+- Extraction locale de référence par motifs et règles lisibles.
+- Mode LLM facultatif avec schéma JSON strict, comparaison entre règles et LLM, et vérification des preuves citées dans le texte source.
 - Alertes lorsque des champs manquent et indicateur `a_verifier` pour une validation humaine.
 - Traitement par lot de plusieurs factures.
 - Interface graphique avec dépôt de fichiers, tableau de résultats et boutons d'export.
@@ -34,6 +35,12 @@ py -m streamlit run app.py
 
 Streamlit ouvre l'application dans le navigateur. Déposez une ou plusieurs factures, vérifiez les champs puis téléchargez le CSV ou JSON.
 
+## Extraction LLM facultative
+
+Le mode LLM est désactivé par défaut. Pour l'activer, cochez l'autorisation d'envoi dans la barre latérale, puis saisissez une clé API OpenAI et un modèle compatible avec les Structured Outputs (par défaut `gpt-4o-mini`). Le texte extrait de la facture sera envoyé à l'API OpenAI. Utilisez seulement des documents que vous êtes autorisé à transmettre. La clé n'est pas écrite dans les fichiers du projet.
+
+La réponse suit un schéma JSON strict : chaque champ contient une valeur et un extrait justificatif. L'application vérifie que l'extrait et la valeur sont présents dans le texte source, puis compare la valeur du LLM avec celle des règles. Les désaccords et les preuves non retrouvées sont signalés pour revue humaine. Cette vérification textuelle ne garantit pas que le champ a été interprété correctement.
+
 ## Utilisation en ligne de commande
 
 ```bash
@@ -45,3 +52,13 @@ Les champs inconnus sont laissés vides et expliqués dans `alertes`. Les montan
 
 
 
+<<<<<<< HEAD
+=======
+## Pistes d'amélioration pour le PFE
+
+1. Ajouter un écran de revue pour corriger les champs et garder une trace des corrections.
+2. Convertir les PDF scannés en images puis lancer l'OCR page par page.
+3. Mesurer précision et rappel sur un petit corpus annoté, en séparant les factures utilisées pour le réglage.
+4. Évaluer le mode LLM et la comparaison règles/LLM sur un corpus annoté, avec précision, rappel et taux de preuves vérifiées.
+5. Documenter les cas d'erreur et protéger les données personnelles des factures.
+>>>>>>> 8a75777 (Ajouter extraction LLM avec vérification des preuves)

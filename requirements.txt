@@ -3,3 +3,4 @@ Pillow>=10,<13
 pytesseract>=0.3.13,<1
 pandas>=2.2,<4
 streamlit>=1.40,<2
+openai>=1.66,<3
