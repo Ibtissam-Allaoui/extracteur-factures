@@ -43,17 +43,5 @@ python invoice_extractor.py factures/*.pdf -o resultat.csv
 
 Les champs inconnus sont laissés vides et expliqués dans `alertes`. Les montants sont conservés tels qu'ils apparaissent dans le document afin d'éviter une conversion numérique ambiguë (virgule ou point décimal).
 
-## Limites connues
 
-- Les formats de factures varient beaucoup : les expressions régulières sont une base de démonstration, pas une garantie de reconnaissance.
-- Le fournisseur peut être estimé à partir des premières lignes si aucun libellé explicite n'est trouvé.
-- Les factures en tableau complexe, manuscrites, floues ou scannées en PDF demandent des améliorations OCR et une validation humaine.
-- Ne présentez pas les champs extraits comme exacts sans les comparer à la facture source.
 
-## Pistes d'amélioration pour le PFE
-
-1. Ajouter un écran de revue pour corriger les champs et garder une trace des corrections.
-2. Convertir les PDF scannés en images puis lancer l'OCR page par page.
-3. Mesurer précision et rappel sur un petit corpus annoté, en séparant les factures utilisées pour le réglage.
-4. Ajouter une extraction assistée par modèle NLP/LLM avec schéma JSON strict, puis comparer ses résultats aux règles et contrôler chaque valeur avec le texte source.
-5. Documenter les cas d'erreur et protéger les données personnelles des factures.
