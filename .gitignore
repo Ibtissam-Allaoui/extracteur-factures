@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+resultat.json
+factures_extraites.*
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
