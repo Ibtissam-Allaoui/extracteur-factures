@@ -65,9 +65,3 @@ llm_extractor.py       Extraction LLM, schéma JSON et contrôle des preuves
 requirements.txt       Dépendances Python
 ```
 
-## Limites
-
-- Les résultats par règles dépendent de la mise en page de la facture.
-- Les PDF scannés ne sont pas encore traités directement ; utilisez un PDF avec texte ou une image.
-- La qualité OCR dépend de la netteté de l’image et des langues installées.
-- Vérifiez toujours les données extraites avec la facture d’origine avant de les utiliser.
