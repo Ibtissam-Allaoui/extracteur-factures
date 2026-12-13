@@ -52,13 +52,4 @@ Les champs inconnus sont laissés vides et expliqués dans `alertes`. Les montan
 
 
 
-<<<<<<< HEAD
-=======
-## Pistes d'amélioration pour le PFE
 
-1. Ajouter un écran de revue pour corriger les champs et garder une trace des corrections.
-2. Convertir les PDF scannés en images puis lancer l'OCR page par page.
-3. Mesurer précision et rappel sur un petit corpus annoté, en séparant les factures utilisées pour le réglage.
-4. Évaluer le mode LLM et la comparaison règles/LLM sur un corpus annoté, avec précision, rappel et taux de preuves vérifiées.
-5. Documenter les cas d'erreur et protéger les données personnelles des factures.
->>>>>>> 8a75777 (Ajouter extraction LLM avec vérification des preuves)
