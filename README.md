@@ -1,55 +1,73 @@
-# Extracteur de données de factures
+# Extracteur intelligent de factures
 
-Projet Python de démonstration avec une interface web en français : extraction du fournisseur, de la référence, de la date, des totaux HT/TVA/TTC et de la devise depuis des PDF textuels ou des images. Les résultats peuvent être exportés en JSON ou CSV.
+Application Python avec interface web Streamlit pour extraire des informations de factures, les vérifier et les exporter. Le projet compare une extraction par règles à une extraction facultative par LLM.
 
 ## Fonctionnalités
 
-- Lecture PDF via `pdfplumber` et OCR d'images via Tesseract.
-- Extraction locale de référence par motifs et règles lisibles.
-- Mode LLM facultatif avec schéma JSON strict, comparaison entre règles et LLM, et vérification des preuves citées dans le texte source.
-- Alertes lorsque des champs manquent et indicateur `a_verifier` pour une validation humaine.
-- Traitement par lot de plusieurs factures.
-- Interface graphique avec dépôt de fichiers, tableau de résultats et boutons d'export.
+- Import de plusieurs factures PDF textuelles ou d’images (PNG, JPG, TIFF).
+- Extraction des champs fournisseur, numéro, date, total HT, TVA, total TTC et devise.
+- Mode LLM optionnel avec réponse contrainte par un schéma JSON strict.
+- Comparaison entre les règles et le LLM, avec extrait justificatif pour chaque champ.
+- Contrôle automatique indiquant si la valeur et sa preuve apparaissent dans le texte extrait.
+- Tableau modifiable, alertes de vérification et aperçu du texte source.
+- Export des données corrigées en CSV ou JSON.
+- Interface personnalisable : thème clair ou sombre et couleur d’accent.
 
-## Installation
+## Technologies
 
-Python 3.10 ou plus récent est conseillé.
+Python, Streamlit, pandas, pdfplumber, Tesseract OCR et API OpenAI (facultative).
 
-```bash
-python -m venv .venv
-# Windows : .venv\Scripts\activate
-# macOS/Linux : source .venv/bin/activate
-pip install -r requirements.txt
-```
+## Installation sur Windows
 
-Pour l'OCR des images, installez aussi le programme Tesseract sur votre ordinateur et assurez-vous que sa commande est accessible dans le terminal. Les langues française et anglaise doivent être disponibles (`fra` et `eng`). Les PDF contenant du texte sont lus directement. Les PDF scannés nécessitent une étape de conversion en images avant l'OCR dans cette première version.
-
-## Lancer l'application
-
-Dans PowerShell, depuis le dossier du projet :
+Ouvrez PowerShell dans le dossier du projet et installez les dépendances :
 
 ```powershell
 py -m pip install --retries 10 --timeout 100 -r requirements.txt
+```
+
+Pour reconnaître le texte des images, installez également [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) et assurez-vous que les langues française et anglaise (`fra` et `eng`) sont disponibles. Les PDF scannés ne sont pas encore convertis automatiquement en images.
+
+## Lancer l’application
+
+```powershell
 py -m streamlit run app.py
 ```
 
-Streamlit ouvre l'application dans le navigateur. Déposez une ou plusieurs factures, vérifiez les champs puis téléchargez le CSV ou JSON.
+Streamlit ouvre l’application dans le navigateur. Importez vos factures depuis la barre latérale, corrigez les champs dans l’onglet **Vérification**, consultez les preuves dans **Détails**, puis exportez les résultats.
 
-## Extraction LLM facultative
+## Activer l’extraction LLM
 
-Le mode LLM est désactivé par défaut. Pour l'activer, cochez l'autorisation d'envoi dans la barre latérale, puis saisissez une clé API OpenAI et un modèle compatible avec les Structured Outputs (par défaut `gpt-4o-mini`). Le texte extrait de la facture sera envoyé à l'API OpenAI. Utilisez seulement des documents que vous êtes autorisé à transmettre. La clé n'est pas écrite dans les fichiers du projet.
+Le mode LLM est désactivé par défaut. Pour l’utiliser :
 
-La réponse suit un schéma JSON strict : chaque champ contient une valeur et un extrait justificatif. L'application vérifie que l'extrait et la valeur sont présents dans le texte source, puis compare la valeur du LLM avec celle des règles. Les désaccords et les preuves non retrouvées sont signalés pour revue humaine. Cette vérification textuelle ne garantit pas que le champ a été interprété correctement.
+1. Cochez **Autoriser l’envoi du texte à l’API OpenAI** dans la barre latérale.
+2. Saisissez une clé API OpenAI et choisissez un modèle compatible avec les Structured Outputs (le modèle proposé par défaut est `gpt-4o-mini`).
+3. Importez la facture. Dans **Détails**, comparez les valeurs obtenues par règles et par LLM, ainsi que les extraits justificatifs.
 
-## Utilisation en ligne de commande
+Le texte extrait est envoyé à l’API OpenAI lorsque cette option est activée. N’envoyez que des documents que vous êtes autorisé à transmettre. L’utilisation de l’API peut entraîner des frais selon le compte. La clé est saisie dans l’interface et ne doit jamais être enregistrée dans Git ou publiée sur GitHub.
 
-```bash
-python invoice_extractor.py facture.pdf photo.jpg -o resultat.json
-python invoice_extractor.py factures/*.pdf -o resultat.csv
+Le schéma JSON strict garantit la forme de la réponse, mais pas l’exactitude de l’extraction. Le contrôle des preuves vérifie la présence de l’extrait et de la valeur dans le texte lu ; il ne remplace pas la vérification de la facture originale.
+
+## Lancer en ligne de commande
+
+L’extraction par règles reste disponible sans LLM :
+
+```powershell
+py invoice_extractor.py "C:\chemin\vers\facture.pdf" -o resultat.json
+py invoice_extractor.py "C:\chemin\vers\facture.pdf" -o resultat.csv
 ```
 
-Les champs inconnus sont laissés vides et expliqués dans `alertes`. Les montants sont conservés tels qu'ils apparaissent dans le document afin d'éviter une conversion numérique ambiguë (virgule ou point décimal).
+## Structure du projet
 
+```text
+app.py                 Interface Streamlit
+invoice_extractor.py   Extraction par règles et lecture PDF/OCR
+llm_extractor.py       Extraction LLM, schéma JSON et contrôle des preuves
+requirements.txt       Dépendances Python
+```
 
+## Limites
 
-
+- Les résultats par règles dépendent de la mise en page de la facture.
+- Les PDF scannés ne sont pas encore traités directement ; utilisez un PDF avec texte ou une image.
+- La qualité OCR dépend de la netteté de l’image et des langues installées.
+- Vérifiez toujours les données extraites avec la facture d’origine avant de les utiliser.
